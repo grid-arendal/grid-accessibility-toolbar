@@ -1,16 +1,16 @@
 {
-  "name": "vendor",
+  "name": "GRID Accessibility Widget",
   "slug": "grid-accessibility-toolbar",
-  "version": "3.1.1",
+  "version": "3.2.0",
   "homepage": "https://github.com/grid-arendal/grid-accessibility-toolbar",
   "author": "GRID-Arendal",
   "author_homepage": "https://www.grida.no/",
   "requires": "6.4",
   "requires_php": "7.4",
-  "download_url": "https://github.com/grid-arendal/grid-accessibility-toolbar/releases/download/v3.1.1/grid-accessibility-toolbar-3.1.1.zip",
-  "sha256": "085d4525d81122deb517a5a394859fb165622af05121815cd88b823ff0c732f1",
+  "download_url": "https://github.com/grid-arendal/grid-accessibility-toolbar/releases/download/v3.2.0/grid-accessibility-toolbar-3.2.0.zip",
+  "sha256": "c7a7eead0c686662f0d06f85000b45a180d044cb87d3acb7622de99f39037d1d",
   "sections": {
     "description": "<p>Independent GRID-Arendal widget plugin. Configure and update this product separately.</p>",
-    "changelog": "<p>3.1.1 combines the organisation branding controls from 3.1.0 with the Strong focus fix from 3.0.2. Updates retain each site\u2019s saved branding and visitor preferences.<br></p>"
+    "changelog": "<p>3.2.0 adds independent translation language settings to the accessibility panel: follow GTranslate main settings, all supported languages, or a custom searchable list. The original language remains available for reset. Shortcode-local overrides and a dedicated wrapper keep the main GTranslate selector and stored settings unchanged. Existing installations retain their current language behaviour until an administrator selects another mode. Site styling, GRID-Arendal attribution, consent integration and update feeds are preserved.<br></p>"
   }
 }
