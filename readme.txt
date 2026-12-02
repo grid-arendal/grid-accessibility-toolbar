@@ -2,7 +2,7 @@
 Contributors: grid-arendal
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 3.1.1
+Stable tag: 3.2.0
 License: GPLv2 or later
 
 GRID-Arendal visitor reading preferences and optional GTranslate integration.
@@ -22,7 +22,14 @@ Existing combined 2.x sites: install and activate GRID Editorial Tools first, th
 == Updates ==
 Standalone releases use widget-updates.json and v3.x.x release assets. The legacy combined updates.json feed remains frozen at 2.0.4 to prevent destructive automatic migrations. No per-site GitHub credentials are needed. WordPress automatic installation remains the administrator's choice.
 
+== Translation languages ==
+Open GRID Accessibility → Accessibility Widget → Accessibility translation languages. Choose Follow GTranslate main settings (default for existing installations), All supported languages, or Choose languages for this panel only. The custom list is searchable. The original language is always included for reset. These settings do not change the main GTranslate menu or its stored options. The installed official GTranslate catalog determines available languages and its translation/account capabilities still apply. Optional-service consent remains required where configured.
+
 == Changelog ==
+= 3.2.0 =
+* Independent accessibility-panel translation language modes: follow main settings, all supported, or a custom searchable list.
+* Shortcode-local configuration and dedicated wrapper preserve the main GTranslate menu and remove temporary overrides even on failure.
+
 = 3.0.1 =
 * Remove the custom Plugin updates settings page. Update checks and installation remain available through WordPress Plugins and Updates.
 

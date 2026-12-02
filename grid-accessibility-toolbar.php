@@ -2,7 +2,7 @@
 /**
  * Plugin Name: GRID Accessibility Widget
  * Description: GRID-Arendal visitor accessibility preferences, profiles and optional GTranslate integration. Independent of GRID Editorial Tools.
- * Version: 3.1.1
+ * Version: 3.2.0
  * Author: GRID-Arendal
  * License: GPL-2.0-or-later
  * Text Domain: grid-accessibility-toolbar
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class GRID_Accessibility_Toolbar {
-    const VERSION = '3.1.1';
+    const VERSION = '3.2.0';
     const OPTION = 'grid_a11y_settings';
 
     public static function tools() {
@@ -61,6 +61,7 @@ final class GRID_Accessibility_Toolbar {
             'color' => '#823b93', 'title' => __( 'Accessibility Widget', 'grid-accessibility-toolbar' ),
             'label' => __( 'Accessibility', 'grid-accessibility-toolbar' ),
             'brand_name' => 'GRID-Arendal', 'brand_url' => 'https://www.grida.no/', 'brand_logo' => '', 'brand_logo_layout' => 'square', 'brand_logo_background' => 'none', 'brand_credit' => 1, 'surface_color' => '#ffffff', 'panel_font' => 'geologica',
+            'translation_language_mode' => 'inherit', 'translation_languages' => array(),
             'statement' => '', 'exclude' => '', 'tools' => array_keys( self::tools() ), 'tools_version' => 4, 'brand_version' => 2,
         );
     }
@@ -100,6 +101,9 @@ final class GRID_Accessibility_Toolbar {
         foreach ( array( 'enabled', 'remember', 'profiles_enabled', 'translation_enabled', 'brand_credit' ) as $key ) {
             $out[ $key ] = empty( $input[ $key ] ) ? 0 : 1;
         }
+        $out['translation_language_mode'] = in_array( $input['translation_language_mode'] ?? '', array( 'inherit', 'all', 'custom' ), true ) ? $input['translation_language_mode'] : 'inherit';
+        $languages = isset( $input['translation_languages'] ) && is_array( $input['translation_languages'] ) ? array_filter( $input['translation_languages'], 'is_string' ) : array();
+        $out['translation_languages'] = array_values( array_intersect( array_keys( self::translation_catalog() ), $languages ) );
         $out['side'] = isset( $input['side'] ) && 'left' === $input['side'] ? 'left' : 'right';
         $out['bottom'] = max( 16, min( 200, isset( $input['bottom'] ) ? absint( $input['bottom'] ) : 24 ) );
         $out['color'] = isset( $input['color'] ) && is_string( $input['color'] ) ? sanitize_hex_color( $input['color'] ) : '';
@@ -129,6 +133,53 @@ final class GRID_Accessibility_Toolbar {
         }
         $out['exclude'] = implode( "\n", array_unique( $paths ) );
         return $out;
+    }
+
+    /** Official GTranslate catalog; fallback permits configuration before activation. */
+    public static function translation_catalog() {
+        // Language names/codes mirror GTranslate 5.x (WordPress.org); prefer the installed provider's current catalog.
+        $fallback = array( 'en' => 'English', 'ar' => 'Arabic', 'bg' => 'Bulgarian', 'zh-CN' => 'Chinese (Simplified)', 'zh-TW' => 'Chinese (Traditional)', 'hr' => 'Croatian', 'cs' => 'Czech', 'da' => 'Danish', 'nl' => 'Dutch', 'fi' => 'Finnish', 'fr' => 'French', 'de' => 'German', 'el' => 'Greek', 'hi' => 'Hindi', 'it' => 'Italian', 'ja' => 'Japanese', 'ko' => 'Korean', 'no' => 'Norwegian', 'pl' => 'Polish', 'pt' => 'Portuguese', 'ro' => 'Romanian', 'ru' => 'Russian', 'es' => 'Spanish', 'sv' => 'Swedish', 'ca' => 'Catalan', 'tl' => 'Filipino', 'iw' => 'Hebrew', 'id' => 'Indonesian', 'lv' => 'Latvian', 'lt' => 'Lithuanian', 'sr' => 'Serbian', 'sk' => 'Slovak', 'sl' => 'Slovenian', 'uk' => 'Ukrainian', 'vi' => 'Vietnamese', 'sq' => 'Albanian', 'et' => 'Estonian', 'gl' => 'Galician', 'hu' => 'Hungarian', 'mt' => 'Maltese', 'th' => 'Thai', 'tr' => 'Turkish', 'fa' => 'Persian', 'af' => 'Afrikaans', 'ms' => 'Malay', 'sw' => 'Swahili', 'ga' => 'Irish', 'cy' => 'Welsh', 'be' => 'Belarusian', 'is' => 'Icelandic', 'mk' => 'Macedonian', 'yi' => 'Yiddish', 'hy' => 'Armenian', 'az' => 'Azerbaijani', 'eu' => 'Basque', 'ka' => 'Georgian', 'ht' => 'Haitian Creole', 'ur' => 'Urdu', 'bn' => 'Bengali', 'bs' => 'Bosnian', 'ceb' => 'Cebuano', 'eo' => 'Esperanto', 'gu' => 'Gujarati', 'ha' => 'Hausa', 'hmn' => 'Hmong', 'ig' => 'Igbo', 'jw' => 'Javanese', 'kn' => 'Kannada', 'km' => 'Khmer', 'lo' => 'Lao', 'la' => 'Latin', 'mi' => 'Maori', 'mr' => 'Marathi', 'mn' => 'Mongolian', 'ne' => 'Nepali', 'pa' => 'Punjabi', 'so' => 'Somali', 'ta' => 'Tamil', 'te' => 'Telugu', 'yo' => 'Yoruba', 'zu' => 'Zulu', 'my' => 'Myanmar (Burmese)', 'ny' => 'Chichewa', 'kk' => 'Kazakh', 'mg' => 'Malagasy', 'ml' => 'Malayalam', 'si' => 'Sinhala', 'st' => 'Sesotho', 'su' => 'Sundanese', 'tg' => 'Tajik', 'uz' => 'Uzbek', 'am' => 'Amharic', 'co' => 'Corsican', 'haw' => 'Hawaiian', 'ku' => 'Kurdish (Kurmanji)', 'ky' => 'Kyrgyz', 'lb' => 'Luxembourgish', 'ps' => 'Pashto', 'sm' => 'Samoan', 'gd' => 'Scottish Gaelic', 'sn' => 'Shona', 'sd' => 'Sindhi', 'fy' => 'Frisian', 'xh' => 'Xhosa' );
+        $catalog = class_exists( 'GTranslate' ) && isset( GTranslate::$lang_array ) && is_array( GTranslate::$lang_array ) ? GTranslate::$lang_array : $fallback;
+        $valid = array();
+        foreach ( $catalog as $code => $label ) {
+            if ( is_string( $code ) && preg_match( '/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$/D', $code ) && is_string( $label ) ) $valid[ $code ] = sanitize_text_field( $label );
+        }
+        natcasesort( $valid );
+        return $valid;
+    }
+
+    public static function translation_language_codes( $settings, $provider ) {
+        $catalog = self::translation_catalog();
+        $mode = $settings['translation_language_mode'] ?? 'inherit';
+        $selected = $mode === 'all' ? array_keys( $catalog ) : ( is_array( $settings['translation_languages'] ?? null ) ? $settings['translation_languages'] : array() );
+        $codes = array_values( array_intersect( array_keys( $catalog ), array_filter( $selected, 'is_string' ) ) );
+        $source = is_array( $provider ) && is_string( $provider['default_language'] ?? null ) ? $provider['default_language'] : '';
+        // Keep the real source language available for reset even in a custom subset.
+        if ( isset( $catalog[ $source ] ) ) array_unshift( $codes, $source );
+        return array_values( array_unique( $codes ) );
+    }
+
+    public static function translation_selector( $settings ) {
+        // Dedicated wrapper and inline position isolate this instance from main-menu configuration.
+        $shortcode = '[gtranslate widget_look="dropdown" position="inline" wrapper_selector="#grid-a11y-translation .grid-a11y-gtranslate"]';
+        $before = '<div class="grid-a11y-gtranslate"></div>';
+        if ( ( $settings['translation_language_mode'] ?? 'inherit' ) === 'inherit' ) return $before . do_shortcode( $shortcode );
+        $override = static function ( $provider ) use ( $settings ) {
+            $provider = is_array( $provider ) ? $provider : array();
+            $codes = self::translation_language_codes( $settings, $provider );
+            $provider['incl_langs'] = $codes;
+            $provider['fincl_langs'] = $codes;
+            $provider['language_codes'] = implode( ',', $codes );
+            $provider['language_codes2'] = implode( ',', $codes );
+            return $provider;
+        };
+        // Scope the read-only override to this shortcode, never update the provider option.
+        add_filter( 'option_GTranslate', $override, PHP_INT_MAX );
+        try {
+            return $before . do_shortcode( $shortcode );
+        } finally {
+            remove_filter( 'option_GTranslate', $override, PHP_INT_MAX );
+        }
     }
 
     public static function editor_active() {
@@ -282,7 +333,7 @@ final class GRID_Accessibility_Toolbar {
             echo '<div id="grid-a11y-translation" slot="translation" class="notranslate" translate="no" data-ga-a11y-ignore hidden>';
             echo '<div class="grid-a11y-language-heading"><label for="grid-a11y-language">' . esc_html__( 'Website language', 'grid-accessibility-toolbar' ) . '</label>';
             echo '<button type="button" id="grid-a11y-language-reset" aria-label="' . esc_attr__( 'Restore original website language', 'grid-accessibility-toolbar' ) . '" disabled>' . esc_html__( 'Reset', 'grid-accessibility-toolbar' ) . '</button></div>';
-            echo do_shortcode( '[gtranslate widget_look="dropdown"]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted registered plugin shortcode.
+            echo self::translation_selector( $settings ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted registered plugin shortcode.
             echo '<p id="grid-a11y-translation-status" role="status">' . esc_html__( 'Loading language selector…', 'grid-accessibility-toolbar' ) . '</p>';
             echo '<p id="grid-a11y-translation-note" class="grid-a11y-translation-note">' . esc_html__( 'Automatic page translation by GTranslate. Toolbar labels follow the site interface language.', 'grid-accessibility-toolbar' ) . '</p></div>';
         }
@@ -346,6 +397,7 @@ final class GRID_Accessibility_Toolbar {
 
     public static function admin_assets() {
         if ( isset( $_GET['page'] ) && 'grid-a11y' === $_GET['page'] && current_user_can( 'manage_options' ) ) {
+            wp_enqueue_script( 'grid-a11y-language-admin', plugins_url( 'assets/admin-languages.js', __FILE__ ), array(), self::VERSION, true );
             wp_enqueue_media();
             wp_enqueue_script( 'grid-a11y-brand-admin', plugins_url( 'assets/admin-branding.js', __FILE__ ), array( 'media-editor' ), self::VERSION, true );
         }
@@ -385,6 +437,17 @@ final class GRID_Accessibility_Toolbar {
                     <?php foreach ( array( 'enabled' => __( 'Enable on public pages', 'grid-accessibility-toolbar' ), 'remember' => __( 'Remember visitor preferences locally', 'grid-accessibility-toolbar' ), 'profiles_enabled' => __( 'Offer preference profiles', 'grid-accessibility-toolbar' ), 'translation_enabled' => __( 'Embed GTranslate selector when GTranslate is active', 'grid-accessibility-toolbar' ) ) as $key => $label ) : ?>
                     <tr><th scope="row"><?php echo esc_html( $label ); ?></th><td><label><input type="checkbox" name="grid_a11y_settings[<?php echo esc_attr( $key ); ?>]" value="1" <?php checked( $s[ $key ], 1 ); ?>> <?php esc_html_e( 'Enabled', 'grid-accessibility-toolbar' ); ?></label></td></tr>
                     <?php endforeach; ?>
+                    <tr><th scope="row"><label for="ga-translation-mode"><?php esc_html_e( 'Accessibility translation languages', 'grid-accessibility-toolbar' ); ?></label></th><td>
+                        <select id="ga-translation-mode" name="grid_a11y_settings[translation_language_mode]" aria-describedby="ga-translation-language-help">
+                        <?php foreach ( array( 'inherit' => __( 'Follow GTranslate main settings', 'grid-accessibility-toolbar' ), 'all' => __( 'All supported languages', 'grid-accessibility-toolbar' ), 'custom' => __( 'Choose languages for this panel only', 'grid-accessibility-toolbar' ) ) as $value => $label ) : ?>
+                            <option value="<?php echo esc_attr( $value ); ?>" <?php selected( $s['translation_language_mode'], $value ); ?>><?php echo esc_html( $label ); ?></option>
+                        <?php endforeach; ?></select>
+                        <p id="ga-translation-language-help" class="description"><?php esc_html_e( 'Applies only to the accessibility panel. The main GTranslate menu and its saved language settings are unchanged. The original website language is always included for reset. Translation still requires GTranslate and any applicable consent.', 'grid-accessibility-toolbar' ); ?></p>
+                        <fieldset id="ga-translation-languages"><legend><?php esc_html_e( 'Languages offered in this panel', 'grid-accessibility-toolbar' ); ?></legend>
+                            <label for="ga-language-search"><?php esc_html_e( 'Find a language', 'grid-accessibility-toolbar' ); ?></label> <input type="search" id="ga-language-search" placeholder="<?php esc_attr_e( 'Language name or code', 'grid-accessibility-toolbar' ); ?>">
+                            <div class="grid-a11y-language-list"><?php foreach ( self::translation_catalog() as $code => $label ) : ?><label><input type="checkbox" name="grid_a11y_settings[translation_languages][]" value="<?php echo esc_attr( $code ); ?>" <?php checked( in_array( $code, (array) $s['translation_languages'], true ) ); ?>> <?php echo esc_html( $label . ' (' . $code . ')' ); ?></label><?php endforeach; ?></div>
+                        </fieldset>
+                    </td></tr>
                     <?php foreach ( array( 'title' => __( 'Panel title', 'grid-accessibility-toolbar' ), 'label' => __( 'Launcher label', 'grid-accessibility-toolbar' ) ) as $key => $label ) : ?>
                     <tr><th scope="row"><label for="ga-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></label></th><td><input class="regular-text" id="ga-<?php echo esc_attr( $key ); ?>" name="grid_a11y_settings[<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $s[ $key ] ); ?>" maxlength="80"></td></tr>
                     <?php endforeach; ?>

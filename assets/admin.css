@@ -10,3 +10,5 @@
     vertical-align: top;
 }
 
+
+#grid-a11y-settings #ga-translation-languages[hidden],#ga-translation-languages[hidden],.grid-a11y-language-list [hidden]{display:none!important}.grid-a11y-language-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;max-width:900px;max-height:300px;overflow:auto;border:1px solid #c3c4c7;padding:12px;margin-top:10px}.grid-a11y-language-list label{display:block}

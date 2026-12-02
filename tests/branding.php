@@ -11,3 +11,6 @@ verify('Credit can be disabled', $a['brand_credit']===0);
 $a=GRID_Accessibility_Toolbar::branding(array_merge(GRID_Accessibility_Toolbar::defaults(), array('brand_name'=>'BCK Hub')));
 verify('Custom brand never falls back to GRID logo', $a['logo']==='');
 echo 'BRANDING TOTAL '.$count;
+
+// The release workflow already runs this suite: include independent-language regressions.
+require_once __DIR__ . '/translation.php';

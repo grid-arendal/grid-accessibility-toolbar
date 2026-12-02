@@ -19,8 +19,8 @@ for pattern in [r'\* Version:\s*([\d.]+)',r"const VERSION = '([\d.]+)'"]:
 if not re.search(r'^Stable tag:\s*'+re.escape(version)+r'\s*$',(root/'readme.txt').read_text(),re.M):raise SystemExit('Readme stable tag does not match release')
 allowed=[slug+'.php','readme.txt','LICENSE.txt','THIRD-PARTY-NOTICES.txt','assets','includes','vendor']
 files=[]
-for name in allowed:
- p=root/name
+for entry_name in allowed:
+ p=root/entry_name
  if not p.exists():raise SystemExit('Missing runtime path: '+name)
  files.extend([p] if p.is_file() else sorted(q for q in p.rglob('*') if q.is_file()))
 for p in files:
