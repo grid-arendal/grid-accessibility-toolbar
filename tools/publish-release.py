@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Publish a verified plugin ZIP, then update only its WordPress feed."""
+import argparse
+import base64
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+
+REPOSITORY = 'grid-arendal/wordpress'
+LEGACY_REPOSITORY = 'grid-arendal/grid-accessibility-toolbar'
+PRODUCTS = {
+    'widget': ('grid-accessibility-toolbar', 'v', 'widget-updates.json', 'updates.json'),
+    'editorial': ('grid-editorial-tools', 'editorial-v', 'editorial-updates.json', 'updates.json'),
+    'consent': ('grid-cookie-consent', 'consent-v', 'consent-updates.json', 'consent-updates.json'),
+}
+
+
+def gh(*arguments, payload=None):
+    command = ['gh', *arguments]
+    if payload is not None:
+        command.extend(('--input', '-'))
+    return subprocess.run(
+        command, input=None if payload is None else json.dumps(payload),
+        text=True, check=True, stdout=subprocess.PIPE,
+    ).stdout
+
+
+def api(endpoint, method='GET', payload=None):
+    return json.loads(gh('api', '--method', method, endpoint, payload=payload))
+
+
+def published_asset(release, name, digest, url):
+    assets = [asset for asset in release['assets'] if asset['name'] == name]
+    return len(assets) == 1 and all((
+        assets[0]['state'] == 'uploaded',
+        assets[0]['browser_download_url'] == url,
+        assets[0].get('digest') == 'sha256:' + digest,
+    ))
+
+
+def find_release(repo, tag):
+    release = gh('api', f'repos/{repo}/releases', '--paginate', '--jq',
+                 f'.[] | select(.tag_name == {json.dumps(tag)})')
+    return json.loads(release) if release.strip() else None
+
+
+def current_feed(repo, feed):
+    paths = api(f'repos/{repo}/contents?ref=main')
+    if any(entry['path'] == feed for entry in paths):
+        return api(f'repos/{repo}/contents/{feed}?ref=main')
+    return None
+
+
+def download(url):
+    return subprocess.run(
+        ['curl', '--silent', '--show-error', '--fail', '--location',
+         '--proto', '=https', '--proto-redir', '=https', '--max-time', '60', url],
+        check=True, stdout=subprocess.PIPE,
+    ).stdout
+
+
+def confirm_new_feed(feed, metadata):
+    public_feed = 'https://raw.githubusercontent.com/' + REPOSITORY + '/main/' + feed
+    if json.loads(download(public_feed)) != metadata:
+        raise SystemExit(f'The public {feed} does not serve the matching migration release yet.')
+    if hashlib.sha256(download(metadata['download_url'])).hexdigest() != metadata['sha256']:
+        raise SystemExit('The public migration ZIP does not match the verified package.')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--product', required=True, choices=PRODUCTS)
+    parser.add_argument('--dist', required=True, type=Path)
+    parser.add_argument('--commit', required=True)
+    parser.add_argument('--bridge', action='store_true',
+                        help='Publish the same migration package through the original repository.')
+    args = parser.parse_args()
+    slug, tag_prefix, feed, metadata_file = PRODUCTS[args.product]
+    metadata = json.loads((args.dist / metadata_file).read_text())
+    version = metadata['version']
+    if not re.fullmatch(r'\d+\.\d+\.\d+', version) or metadata['slug'] != slug:
+        raise SystemExit('Package metadata does not match the selected product or a stable version.')
+    if not re.fullmatch(r'[0-9a-f]{40}', args.commit):
+        raise SystemExit('A full release commit SHA is required.')
+    tag = tag_prefix + version
+    asset_name = f'{slug}-{version}.zip'
+    asset_path = args.dist / asset_name
+    digest = hashlib.sha256(asset_path.read_bytes()).hexdigest()
+    relative_url = f'/releases/download/{tag}/{asset_name}'
+    if (metadata['sha256'] != digest
+            or metadata['download_url'] != 'https://github.com/' + REPOSITORY + relative_url):
+        raise SystemExit('Local release metadata and ZIP do not match.')
+
+    repo = LEGACY_REPOSITORY if args.bridge else REPOSITORY
+    if args.bridge:
+        confirm_new_feed(feed, metadata)
+        metadata['download_url'] = 'https://github.com/' + repo + relative_url
+    settings = api(f'repos/{repo}')
+    if settings['visibility'] != 'public' or settings['default_branch'] != 'main':
+        raise SystemExit('WordPress updates require a public repository with a main default branch.')
+    api(f'repos/{repo}/commits/{args.commit}')
+
+    current = current_feed(repo, feed)
+    if current:
+        previous = json.loads(base64.b64decode(current['content']))
+        previous_version = tuple(map(int, previous['version'].split('.')))
+        next_version = tuple(map(int, version.split('.')))
+        if previous_version > next_version or (previous_version == next_version and previous != metadata):
+            raise SystemExit(f'Refusing to replace the existing {feed} at {previous["version"]}.')
+
+    release = find_release(repo, tag)
+    if release is None:
+        gh('release', 'create', tag, str(asset_path), str(args.dist / 'SHA256SUMS.txt'),
+           '--repo', repo, '--target', args.commit, '--title', f'{metadata["name"]} {version}',
+           '--notes-file', str(Path(slug) / 'RELEASE-NOTES.md'), '--draft', '--latest=false')
+        release = find_release(repo, tag)
+    if release is None or release['prerelease'] or not published_asset(
+            release, asset_name, digest, metadata['download_url']):
+        raise SystemExit(f'Release {tag} is missing a verified ZIP.')
+    if release['draft']:
+        release = api(f'repos/{repo}/releases/{release["id"]}', 'PATCH', {'draft': False})
+    if release['draft'] or release['prerelease'] or not published_asset(
+            release, asset_name, digest, metadata['download_url']):
+        raise SystemExit(f'Release {tag} is not stable and published.')
+
+    target = api(f'repos/{repo}/commits/{tag}')
+    if target['sha'] != args.commit:
+        raise SystemExit(f'Release tag {tag} points to a different source commit.')
+
+    if current and previous == metadata:
+        print(f'{feed} already serves the verified {tag} package in {repo}.')
+        return
+    content = (json.dumps(metadata, indent=2) + '\n').encode()
+    payload = {
+        'message': f'Publish {slug} update feed {version}',
+        'branch': 'main',
+        'content': base64.b64encode(content).decode(),
+    }
+    if current:
+        payload['sha'] = current['sha']
+    api(f'repos/{repo}/contents/{feed}', 'PUT', payload)
+    print(f'Published {tag} and updated {feed} in {repo}.')
+
+
+if __name__ == '__main__':
+    main()

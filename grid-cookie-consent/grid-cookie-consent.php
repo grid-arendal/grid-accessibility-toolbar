@@ -2,17 +2,17 @@
 /**
  * Plugin Name: GRID Cookie Consent
  * Description: Local, configurable consent controls, Google Consent Mode and opt-in Clarity, consent receipts and editable cookie policies. Supports compliance; does not certify it.
- * Version: 1.0.5
+ * Version: 1.0.6
  * Author: GRID-Arendal
  * License: GPL-2.0-or-later
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * Text Domain: grid-cookie-consent
- * Update URI: https://github.com/grid-arendal/grid-accessibility-toolbar/tree/main/consent
+ * Update URI: https://github.com/grid-arendal/wordpress/tree/main/grid-cookie-consent
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 final class GRID_Cookie_Consent {
-    const VERSION = '1.0.5';
+    const VERSION = '1.0.6';
     const OPTION = 'grid_cookie_consent';
     const FILE = __FILE__;
     public static function boot() {

@@ -2,14 +2,14 @@
 /**
  * Plugin Name: GRID Accessibility Widget
  * Description: GRID-Arendal visitor accessibility preferences, profiles and optional GTranslate integration. Independent of GRID Editorial Tools.
- * Version: 3.2.0
+ * Version: 3.2.1
  * Author: GRID-Arendal
  * License: GPL-2.0-or-later
  * Text Domain: grid-accessibility-toolbar
  * Domain Path: /languages
  * Requires at least: 6.4
  * Requires PHP: 7.4
- * Update URI: https://github.com/grid-arendal/grid-accessibility-toolbar
+ * Update URI: https://github.com/grid-arendal/wordpress/tree/main/grid-accessibility-toolbar
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class GRID_Accessibility_Toolbar {
-    const VERSION = '3.2.0';
+    const VERSION = '3.2.1';
     const OPTION = 'grid_a11y_settings';
 
     public static function tools() {

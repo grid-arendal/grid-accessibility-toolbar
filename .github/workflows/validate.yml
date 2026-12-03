@@ -5,9 +5,19 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_product:
+        description: Test all plugins and optionally publish one from main
+        type: choice
+        default: none
+        options: [none, widget, editorial, consent]
 
 permissions:
   contents: read
+
+concurrency:
+  group: wordpress-${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && inputs.release_product != 'none' && 'release' || github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   packages:
@@ -60,4 +70,31 @@ jobs:
           path: |
             dist/**/*.zip
             dist/**/SHA256SUMS.txt
+            dist/**/*updates.json
           if-no-files-found: error
+
+  release:
+    if: github.repository == 'grid-arendal/wordpress' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.release_product != 'none'
+    needs: packages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: wordpress-plugin-builds
+          path: dist
+      - name: Publish verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRODUCT: ${{ inputs.release_product }}
+        run: |
+          case "$PRODUCT" in
+            widget) project=grid-accessibility-toolbar ;;
+            editorial) project=grid-editorial-tools ;;
+            consent) project=grid-cookie-consent ;;
+          esac
+          python3 tools/publish-release.py --product "$PRODUCT" --dist "dist/$project" --commit "$GITHUB_SHA"

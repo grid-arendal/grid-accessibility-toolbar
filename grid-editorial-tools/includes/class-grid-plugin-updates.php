@@ -3,8 +3,8 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 final class GRID_Editorial_Plugin_Updates {
-    const REPOSITORY = 'https://github.com/grid-arendal/grid-accessibility-toolbar/';
-    const METADATA_URL = 'https://raw.githubusercontent.com/grid-arendal/grid-accessibility-toolbar/main/editorial-updates.json';
+    const REPOSITORY = 'https://github.com/grid-arendal/wordpress/';
+    const METADATA_URL = 'https://raw.githubusercontent.com/grid-arendal/wordpress/main/editorial-updates.json';
     const SLUG = 'grid-editorial-tools';
     private static $plugin_file;
     private static $checker;
@@ -24,7 +24,7 @@ final class GRID_Editorial_Plugin_Updates {
         add_filter( 'puc_request_info_result-' . self::SLUG, array( __CLASS__, 'valid_package' ) );
         // A published-release feed avoids GitHub API credentials and shared-IP
         // API rate limits when many WordPress websites use the same hosting.
-        self::$checker = new \YahnisElsts\PluginUpdateChecker\v6p0\Plugin\UpdateChecker( self::METADATA_URL, self::$plugin_file, self::SLUG, 12 );
+        self::$checker = new \YahnisElsts\PluginUpdateChecker\v6p0\Plugin\UpdateChecker( self::METADATA_URL, self::$plugin_file, self::SLUG, 12, 'grid_wordpress_updates-' . self::SLUG );
     }
 
     public static function valid_package( $info ) {

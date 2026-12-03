@@ -2,17 +2,17 @@
 /**
  * Plugin Name: GRID Editorial Tools
  * Description: Optional GRID-Arendal content workspace, ACF groups and labels, review, imports, private files, maps and LMS connections. Independent of the accessibility widget.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Author: GRID-Arendal
  * License: GPL-2.0-or-later
  * Text Domain: grid-editorial-tools
  * Requires at least: 6.4
  * Requires PHP: 7.4
- * Update URI: https://github.com/grid-arendal/grid-accessibility-toolbar/tree/main/editorial
+ * Update URI: https://github.com/grid-arendal/wordpress/tree/main/grid-editorial-tools
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 final class GRID_Editorial_Tools {
-    const VERSION = '1.0.1';
+    const VERSION = '1.0.2';
     public static function editor_active() {
         if ( is_admin() || is_customize_preview() || is_preview() || is_feed() || is_embed() ) {
             return true;

@@ -31,7 +31,11 @@ for p in files:
  if re.search(rb'github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----',b):raise SystemExit('Potential secret in: '+str(rel))
 a.output.mkdir(parents=True,exist_ok=True);target=a.output/(slug+'-'+version+'.zip')
 with zipfile.ZipFile(target,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
- for p in files:z.write(p,slug+'/'+str(p.relative_to(root)))
+ for p in files:
+  entry = zipfile.ZipInfo(slug + '/' + p.relative_to(root).as_posix())
+  entry.create_system = 3
+  entry.external_attr = 0o100644 << 16
+  z.writestr(entry, p.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
 with zipfile.ZipFile(target) as z:
  assert z.testzip() is None
  assert len(z.namelist())==len(files)
@@ -43,5 +47,5 @@ print(target.name, 'files='+str(len(files)), 'sha256='+digest)
 minimum_wp=re.search(r'\* Requires at least:\s*([^\n]+)',main).group(1).strip()
 minimum_php=re.search(r'\* Requires PHP:\s*([^\n]+)',main).group(1).strip()
 notes=(root/'RELEASE-NOTES.md').read_text() if (root/'RELEASE-NOTES.md').exists() else 'Published stable plugin release.'
-metadata={'name':name,'slug':slug,'version':version,'homepage':'https://github.com/grid-arendal/grid-accessibility-toolbar','author':'GRID-Arendal','author_homepage':'https://www.grida.no/','requires':minimum_wp,'requires_php':minimum_php,'download_url':'https://github.com/grid-arendal/grid-accessibility-toolbar/releases/download/'+tag_prefix+version+'/'+target.name,'sha256':digest,'sections':{'description':'<p>Independent GRID-Arendal '+a.product+' plugin. Configure and update this product separately.</p>','changelog':'<p>'+html.escape(notes).replace('\n','<br>')+'</p>'}}
+metadata={'name':name,'slug':slug,'version':version,'homepage':'https://github.com/grid-arendal/wordpress','author':'GRID-Arendal','author_homepage':'https://www.grida.no/','requires':minimum_wp,'requires_php':minimum_php,'download_url':'https://github.com/grid-arendal/wordpress/releases/download/'+tag_prefix+version+'/'+target.name,'sha256':digest,'sections':{'description':'<p>Independent GRID-Arendal '+a.product+' plugin. Configure and update this product separately.</p>','changelog':'<p>'+html.escape(notes).replace('\n','<br>')+'</p>'}}
 (a.output/'updates.json').write_text(json.dumps(metadata,indent=2)+'\n')

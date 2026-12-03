@@ -3,7 +3,7 @@ Contributors: grid-arendal
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 
 Independent editorial tools for GRID-Arendal websites. No accessibility widget dependency.
