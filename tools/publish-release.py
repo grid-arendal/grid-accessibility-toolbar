@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 import subprocess
+import time
 from pathlib import Path
 
 REPOSITORY = 'grid-arendal/wordpress'
@@ -44,6 +45,17 @@ def find_release(repo, tag):
     release = gh('api', f'repos/{repo}/releases', '--paginate', '--jq',
                  f'.[] | select(.tag_name == {json.dumps(tag)})')
     return json.loads(release) if release.strip() else None
+
+
+def wait_for_release(read_release, ready):
+    # A draft or uploaded asset can take a few seconds to appear in the API.
+    for attempt in range(5):
+        release = read_release()
+        if release and ready(release):
+            return release
+        if attempt < 4:
+            time.sleep(2)
+    raise SystemExit('GitHub did not confirm the draft release or its assets in time.')
 
 
 def current_feed(repo, feed):
@@ -120,10 +132,15 @@ def main():
 
     release = find_release(repo, tag)
     if release is None:
-        gh('release', 'create', tag, '--repo', repo, '--target', args.commit,
-           '--title', f'{metadata["name"]} {version}',
-           '--notes-file', str(Path(slug) / 'RELEASE-NOTES.md'), '--draft', '--latest=false')
-        release = find_release(repo, tag)
+        release = api(f'repos/{repo}/releases', 'POST', {
+            'tag_name': tag,
+            'target_commitish': args.commit,
+            'name': f'{metadata["name"]} {version}',
+            'body': (Path(slug) / 'RELEASE-NOTES.md').read_text(),
+            'draft': True,
+            'make_latest': 'false',
+        })
+        release = wait_for_release(lambda: find_release(repo, tag), lambda draft: draft['draft'])
     if release and release['draft'] and not release['prerelease']:
         if release['target_commitish'] != args.commit:
             raise SystemExit(f'Draft release {tag} points to a different source commit.')
@@ -131,7 +148,14 @@ def main():
         missing = [str(file) for file in (asset_path, checksums) if file.name not in existing]
         if missing:
             gh('release', 'upload', tag, *missing, '--repo', repo)
-            release = find_release(repo, tag)
+            release_endpoint = f'repos/{repo}/releases/{release["id"]}'
+            release = wait_for_release(
+                lambda: api(release_endpoint),
+                lambda draft: {asset_name, checksums.name} <= {
+                    asset['name'] for asset in draft['assets']
+                    if asset['state'] == 'uploaded' and asset.get('digest')
+                },
+            )
     checksum_digest = hashlib.sha256(checksums.read_bytes()).hexdigest()
     if release is None or release['prerelease'] or not verified_asset(release, asset_name, digest):
         raise SystemExit(f'Release {tag} is missing a verified ZIP.')
