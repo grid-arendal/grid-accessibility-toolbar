@@ -88,6 +88,9 @@ def main():
     asset_name = f'{slug}-{version}.zip'
     asset_path = args.dist / asset_name
     digest = hashlib.sha256(asset_path.read_bytes()).hexdigest()
+    checksums = args.dist / 'SHA256SUMS.txt'
+    if checksums.read_text().split() != [digest, asset_name]:
+        raise SystemExit('Local checksum file does not match the release ZIP.')
     relative_url = f'/releases/download/{tag}/{asset_name}'
     if (metadata['sha256'] != digest
             or metadata['download_url'] != 'https://github.com/' + REPOSITORY + relative_url):
@@ -112,13 +115,24 @@ def main():
 
     release = find_release(repo, tag)
     if release is None:
-        gh('release', 'create', tag, str(asset_path), str(args.dist / 'SHA256SUMS.txt'),
-           '--repo', repo, '--target', args.commit, '--title', f'{metadata["name"]} {version}',
+        gh('release', 'create', tag, '--repo', repo, '--target', args.commit,
+           '--title', f'{metadata["name"]} {version}',
            '--notes-file', str(Path(slug) / 'RELEASE-NOTES.md'), '--draft', '--latest=false')
         release = find_release(repo, tag)
+    if release and release['draft'] and not release['prerelease']:
+        if release['target_commitish'] != args.commit:
+            raise SystemExit(f'Draft release {tag} points to a different source commit.')
+        existing = {asset['name'] for asset in release['assets']}
+        missing = [str(file) for file in (asset_path, checksums) if file.name not in existing]
+        if missing:
+            gh('release', 'upload', tag, *missing, '--repo', repo)
+            release = find_release(repo, tag)
     if release is None or release['prerelease'] or not published_asset(
             release, asset_name, digest, metadata['download_url']):
         raise SystemExit(f'Release {tag} is missing a verified ZIP.')
+    if not published_asset(release, checksums.name, hashlib.sha256(checksums.read_bytes()).hexdigest(),
+                           'https://github.com/' + repo + f'/releases/download/{tag}/{checksums.name}'):
+        raise SystemExit(f'Release {tag} is missing the verified checksum file.')
     if release['draft']:
         release = api(f'repos/{repo}/releases/{release["id"]}', 'PATCH', {'draft': False})
     if release['draft'] or release['prerelease'] or not published_asset(

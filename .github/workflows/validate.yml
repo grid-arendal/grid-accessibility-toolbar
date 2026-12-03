@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       release_product:
-        description: Test all plugins and optionally publish one from main
+        description: Test all plugins and select which to publish from main
         type: choice
         default: none
-        options: [none, widget, editorial, consent]
+        options: [none, widget, editorial, consent, all]
 
 permissions:
   contents: read
@@ -92,9 +92,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PRODUCT: ${{ inputs.release_product }}
         run: |
-          case "$PRODUCT" in
-            widget) project=grid-accessibility-toolbar ;;
-            editorial) project=grid-editorial-tools ;;
-            consent) project=grid-cookie-consent ;;
-          esac
-          python3 tools/publish-release.py --product "$PRODUCT" --dist "dist/$project" --commit "$GITHUB_SHA"
+          products=("$PRODUCT")
+          if [ "$PRODUCT" = all ]; then products=(widget editorial consent); fi
+          for product in "${products[@]}"; do
+            case "$product" in
+              widget) project=grid-accessibility-toolbar ;;
+              editorial) project=grid-editorial-tools ;;
+              consent) project=grid-cookie-consent ;;
+            esac
+            python3 tools/publish-release.py --product "$product" --dist "dist/$project" --commit "$GITHUB_SHA"
+          done
