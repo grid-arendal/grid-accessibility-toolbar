@@ -1,16 +1,16 @@
 {
   "name": "GRID Accessibility Widget",
   "slug": "grid-accessibility-toolbar",
-  "version": "3.2.0",
-  "homepage": "https://github.com/grid-arendal/grid-accessibility-toolbar",
+  "version": "3.2.1",
+  "homepage": "https://github.com/grid-arendal/wordpress",
   "author": "GRID-Arendal",
   "author_homepage": "https://www.grida.no/",
   "requires": "6.4",
   "requires_php": "7.4",
-  "download_url": "https://github.com/grid-arendal/grid-accessibility-toolbar/releases/download/v3.2.0/grid-accessibility-toolbar-3.2.0.zip",
-  "sha256": "c7a7eead0c686662f0d06f85000b45a180d044cb87d3acb7622de99f39037d1d",
+  "download_url": "https://github.com/grid-arendal/grid-accessibility-toolbar/releases/download/v3.2.1/grid-accessibility-toolbar-3.2.1.zip",
+  "sha256": "c33cce58403f1a2b1705b9307ea521a32496a670ec848fb2d9fd7096ff5eb709",
   "sections": {
     "description": "<p>Independent GRID-Arendal widget plugin. Configure and update this product separately.</p>",
-    "changelog": "<p>3.2.0 adds independent translation language settings to the accessibility panel: follow GTranslate main settings, all supported languages, or a custom searchable list. The original language remains available for reset. Shortcode-local overrides and a dedicated wrapper keep the main GTranslate selector and stored settings unchanged. Existing installations retain their current language behaviour until an administrator selects another mode. Site styling, GRID-Arendal attribution, consent integration and update feeds are preserved.<br></p>"
+    "changelog": "<p># 3.2.1<br><br>WordPress checks for new versions through the GRID-Arendal WordPress repository. Existing plugin settings and the installation directory are preserved.<br><br>3.2.0 adds independent translation language settings to the accessibility panel: follow GTranslate main settings, all supported languages, or a custom searchable list. The original language remains available for reset. Shortcode-local overrides and a dedicated wrapper keep the main GTranslate selector and stored settings unchanged. Existing installations retain their current language behaviour until an administrator selects another mode. Site styling, GRID-Arendal attribution, consent integration and update feeds are preserved.<br></p>"
   }
 }
