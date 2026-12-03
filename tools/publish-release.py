@@ -113,6 +113,11 @@ def main():
         if previous_version > next_version or (previous_version == next_version and previous != metadata):
             raise SystemExit(f'Refusing to replace the existing {feed} at {previous["version"]}.')
 
+    tags = api(f'repos/{repo}/git/matching-refs/tags/{tag}')
+    tag_exists = any(ref['ref'] == 'refs/tags/' + tag for ref in tags)
+    if tag_exists and api(f'repos/{repo}/commits/{tag}')['sha'] != args.commit:
+        raise SystemExit(f'Release tag {tag} points to a different source commit.')
+
     release = find_release(repo, tag)
     if release is None:
         gh('release', 'create', tag, '--repo', repo, '--target', args.commit,
@@ -134,8 +139,12 @@ def main():
                            'https://github.com/' + repo + f'/releases/download/{tag}/{checksums.name}'):
         raise SystemExit(f'Release {tag} is missing the verified checksum file.')
     if release['draft']:
-        release = api(f'repos/{repo}/releases/{release["id"]}', 'PATCH', {'draft': False})
-    if release['draft'] or release['prerelease'] or not published_asset(
+        if not tag_exists:
+            api(f'repos/{repo}/git/refs', 'POST', {'ref': 'refs/tags/' + tag, 'sha': args.commit})
+        release = api(f'repos/{repo}/releases/{release["id"]}', 'PATCH', {
+            'draft': False, 'tag_name': tag, 'target_commitish': args.commit, 'make_latest': 'false',
+        })
+    if release['tag_name'] != tag or release['draft'] or release['prerelease'] or not published_asset(
             release, asset_name, digest, metadata['download_url']):
         raise SystemExit(f'Release {tag} is not stable and published.')
 
