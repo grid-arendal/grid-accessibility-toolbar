@@ -3,13 +3,14 @@
 import argparse, hashlib, re, zipfile, json, html
 from pathlib import Path
 parser=argparse.ArgumentParser()
-parser.add_argument('--source',type=Path,default=Path(__file__).resolve().parents[1])
+parser.add_argument('--source',type=Path)
 parser.add_argument('--output',type=Path,default=Path('dist'))
 parser.add_argument('--version',required=True)
 parser.add_argument('--product',choices=['widget','editorial'],default='widget')
-a=parser.parse_args();root=a.source.resolve();version=a.version
+a=parser.parse_args();version=a.version
 if not re.fullmatch(r'\d+\.\d+\.\d+',version):raise SystemExit('A stable x.y.z version is required')
 slug='grid-accessibility-toolbar' if a.product=='widget' else 'grid-editorial-tools'
+root=(a.source or (Path(__file__).resolve().parents[1] / slug)).resolve()
 name='GRID Accessibility Widget' if a.product=='widget' else 'GRID Editorial Tools'
 tag_prefix='v' if a.product=='widget' else 'editorial-v'
 main=(root/(slug+'.php')).read_text()

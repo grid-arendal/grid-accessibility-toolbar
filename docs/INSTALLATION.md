@@ -2,10 +2,12 @@
 
 ## Choose what the website needs
 
-- **GRID Accessibility Widget 3.0.1** (`grid-accessibility-toolbar-3.0.1.zip`): visitor reading preferences, profiles, branding and optional GTranslate integration. Admin: **GRID Accessibility → Accessibility Widget**.
-- **GRID Editorial Tools 1.0.1** (`grid-editorial-tools-1.0.1.zip`): ACF groups/names and optional staff workspace, account icon, review, imports, files, maps and LMS connections. Admin: **GRID Editorial → Modules & workspace / Field groups / Section & field names**.
+- **GRID Accessibility Widget** (`grid-accessibility-toolbar-x.y.z.zip`): visitor reading preferences, profiles, branding and optional GTranslate integration. Admin: **GRID Accessibility → Accessibility Widget**.
+- **GRID Editorial Tools** (`grid-editorial-tools-x.y.z.zip`): ACF groups/names and optional staff workspace, account icon, review, imports, files, maps and LMS connections. Admin: **GRID Editorial → Modules & workspace / Field groups / Section & field names**.
 
-Either plugin works without the other. Install release ZIPs via **Plugins → Add New → Upload Plugin**. Do not use GitHub source archives. WordPress 6.4+, PHP 7.4+ and a modern browser are required.
+- **GRID Cookie Consent** (`grid-cookie-consent-x.y.z.zip`): optional-cookie settings, consent controls, and live banner preview. See the [Cookie Consent integration guide](../grid-cookie-consent/INTEGRATION.md).
+
+Each plugin works independently. Install release ZIPs via **Plugins → Add New → Upload Plugin**. Do not use GitHub source archives. WordPress 6.4+, PHP 7.4+ and a modern browser are required.
 
 ## Existing combined 2.x installation
 

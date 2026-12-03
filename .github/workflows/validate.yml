@@ -1,0 +1,63 @@
+name: Validate WordPress plugins
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: grid-cookie-consent/package-lock.json
+      - name: Run PHP and JavaScript checks
+        run: |
+          git ls-files -z -- '*.php' | xargs -0 -n1 php -l
+          php tests/branding.php
+          php tests/modules.php
+          php tests/split.php
+          php tests/legacy-split.php
+          php tests/updater/public-updates.php
+          php tests/updater/editorial-updates.php
+          php grid-cookie-consent/tests/php.php
+          node --check grid-accessibility-toolbar/assets/toolbar.js
+          node --check grid-editorial-tools/assets/workspace.js
+          node --check grid-cookie-consent/assets/consent.js
+      - name: Run Cookie Consent browser tests
+        working-directory: grid-cookie-consent
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          npm run test:browser
+      - name: Build the three plugin ZIPs
+        run: |
+          for project in grid-accessibility-toolbar grid-editorial-tools grid-cookie-consent; do
+            version=$(sed -n 's/^Stable tag: //p' "$project/readme.txt")
+            case "$project" in
+              grid-accessibility-toolbar)
+                python3 tools/build-release.py --source "$project" --output "dist/$project" --version "$version" --product widget
+                ;;
+              grid-editorial-tools)
+                python3 tools/build-release.py --source "$project" --output "dist/$project" --version "$version" --product editorial
+                ;;
+              grid-cookie-consent)
+                python3 "$project/tools/build-release.py" --source "$project" --output "dist/$project" --version "$version"
+                ;;
+            esac
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wordpress-plugin-builds
+          path: |
+            dist/**/*.zip
+            dist/**/SHA256SUMS.txt
+          if-no-files-found: error

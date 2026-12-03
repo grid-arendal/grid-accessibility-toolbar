@@ -52,7 +52,7 @@ The compatibility blocker buffers public HTML and rewrites known snippets before
 
 ## Updates and rollout
 
-Independent source: `consent/` in the GRID public repository. Releases use `consent-vX.Y.Z`, their own ZIP and `consent-updates.json`. The native WordPress Plugins/Updates screens receive updates; there is no separate update settings page and no per-site credential. Package URLs are restricted to the exact product release; the downloader verifies SHA-256 before installation. Stage each site's update, test integrations, then roll out. No other websites are modified by the access.grida.no pilot.
+The source lives in `grid-cookie-consent/` in the WordPress development repository. Stable releases are distributed from the original GRID Accessibility Toolbar repository. Releases use `consent-vX.Y.Z`, their own ZIP and `consent-updates.json`. The native WordPress Plugins/Updates screens receive updates; there is no separate update settings page and no per-site credential. Package URLs are restricted to the exact product release; the downloader verifies SHA-256 before installation. Stage each site's update, test integrations, then roll out. No other websites are modified by the access.grida.no pilot.
 
 ## GTranslate loader ordering (1.0.5)
 
