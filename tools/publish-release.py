@@ -31,11 +31,11 @@ def api(endpoint, method='GET', payload=None):
     return json.loads(gh('api', '--method', method, endpoint, payload=payload))
 
 
-def published_asset(release, name, digest, url):
+def verified_asset(release, name, digest, url=None):
     assets = [asset for asset in release['assets'] if asset['name'] == name]
     return len(assets) == 1 and all((
         assets[0]['state'] == 'uploaded',
-        assets[0]['browser_download_url'] == url,
+        url is None or assets[0]['browser_download_url'] == url,
         assets[0].get('digest') == 'sha256:' + digest,
     ))
 
@@ -132,20 +132,23 @@ def main():
         if missing:
             gh('release', 'upload', tag, *missing, '--repo', repo)
             release = find_release(repo, tag)
-    if release is None or release['prerelease'] or not published_asset(
-            release, asset_name, digest, metadata['download_url']):
+    checksum_digest = hashlib.sha256(checksums.read_bytes()).hexdigest()
+    if release is None or release['prerelease'] or not verified_asset(release, asset_name, digest):
         raise SystemExit(f'Release {tag} is missing a verified ZIP.')
-    if not published_asset(release, checksums.name, hashlib.sha256(checksums.read_bytes()).hexdigest(),
-                           'https://github.com/' + repo + f'/releases/download/{tag}/{checksums.name}'):
+    if not verified_asset(release, checksums.name, checksum_digest):
         raise SystemExit(f'Release {tag} is missing the verified checksum file.')
+
     if release['draft']:
         if not tag_exists:
             api(f'repos/{repo}/git/refs', 'POST', {'ref': 'refs/tags/' + tag, 'sha': args.commit})
         release = api(f'repos/{repo}/releases/{release["id"]}', 'PATCH', {
             'draft': False, 'tag_name': tag, 'target_commitish': args.commit, 'make_latest': 'false',
         })
-    if release['tag_name'] != tag or release['draft'] or release['prerelease'] or not published_asset(
-            release, asset_name, digest, metadata['download_url']):
+
+    checksum_url = f'https://github.com/{repo}/releases/download/{tag}/{checksums.name}'
+    if (release['tag_name'] != tag or release['draft'] or release['prerelease']
+            or not verified_asset(release, asset_name, digest, metadata['download_url'])
+            or not verified_asset(release, checksums.name, checksum_digest, checksum_url)):
         raise SystemExit(f'Release {tag} is not stable and published.')
 
     target = api(f'repos/{repo}/commits/{tag}')
@@ -168,4 +171,9 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except SystemExit as error:
+        if isinstance(error.code, str):
+            print(f'::error::{error.code}', flush=True)
+        raise
