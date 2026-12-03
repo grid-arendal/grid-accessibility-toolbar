@@ -1,0 +1,61 @@
+name: Publish WordPress migration releases
+
+on:
+  workflow_dispatch:
+    inputs:
+      product:
+        description: Publish the verified migration ZIP through the original feed
+        required: true
+        type: choice
+        options: [widget, editorial, consent, all]
+      version:
+        description: Select migration to publish the prepared migration versions
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: grid-wordpress-migration
+  cancel-in-progress: false
+
+jobs:
+  bridge:
+    if: github.repository == 'grid-arendal/grid-accessibility-toolbar' && github.ref == 'refs/heads/wordpress-migration' && inputs.version == 'migration'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify and publish migration ZIPs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRODUCT: ${{ inputs.product }}
+        run: |
+          products=("$PRODUCT")
+          if [ "$PRODUCT" = all ]; then products=(widget editorial consent); fi
+          for product in "${products[@]}"; do
+            case "$product" in
+              widget) slug=grid-accessibility-toolbar; prefix=v; feed=widget-updates.json; metadata=updates.json ;;
+              editorial) slug=grid-editorial-tools; prefix=editorial-v; feed=editorial-updates.json; metadata=updates.json ;;
+              consent) slug=grid-cookie-consent; prefix=consent-v; feed=consent-updates.json; metadata=consent-updates.json ;;
+            esac
+            version=$(sed -n 's/^Stable tag: //p' "$slug/readme.txt")
+            if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then exit 1; fi
+            filename="$slug-$version.zip"
+            url="https://github.com/grid-arendal/wordpress/releases/download/$prefix$version/$filename"
+            output="dist/$product"
+            mkdir -p "$output"
+            curl -fsS --proto '=https' --max-time 30 "https://raw.githubusercontent.com/grid-arendal/wordpress/main/$feed" -o "$output/$metadata"
+            digest=$(jq -er --arg url "$url" --arg slug "$slug" --arg version "$version" '
+              select(.download_url == $url and .slug == $slug and .version == $version)
+              | .sha256 | select(test("^[a-f0-9]{64}$"))
+            ' "$output/$metadata")
+            curl -fsSL --proto '=https' --proto-redir '=https' --max-time 60 "$url" -o "$output/$filename"
+            printf '%s  %s\n' "$digest" "$filename" > "$output/SHA256SUMS.txt"
+            (cd "$output" && sha256sum --check SHA256SUMS.txt)
+            python3 tools/publish-release.py --product "$product" --dist "$output" --commit "$GITHUB_SHA" --bridge
+          done
