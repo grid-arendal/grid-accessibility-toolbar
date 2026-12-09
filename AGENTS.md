@@ -1,0 +1,1 @@
+This repository is retired. Make all plugin changes in grid-arendal/wordpress. Preserve the existing migration feeds and release assets here for older installations. Do not publish new plugin releases here.
