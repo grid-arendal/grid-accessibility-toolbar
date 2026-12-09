@@ -2,7 +2,7 @@
 /**
  * Plugin Name: GRID Cookie Consent
  * Description: Local, configurable consent controls, Google Consent Mode and opt-in Clarity, consent receipts and editable cookie policies. Supports compliance; does not certify it.
- * Version: 1.0.5
+ * Version: 1.0.6
  * Author: GRID-Arendal
  * License: GPL-2.0-or-later
  * Requires at least: 6.4
@@ -12,7 +12,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 final class GRID_Cookie_Consent {
-    const VERSION = '1.0.5';
+    const VERSION = '1.0.6';
     const OPTION = 'grid_cookie_consent';
     const FILE = __FILE__;
     public static function boot() {
@@ -40,7 +40,7 @@ final class GRID_Cookie_Consent {
     }
     public static function config( $preview=false ) {
         $s=GRID_Cookie_Settings::get(); $home=home_url('/'); $path=wp_parse_url($home,PHP_URL_PATH)?:'/';
-        return array('version'=>self::VERSION,'revision'=>GRID_Cookie_Settings::revision(),'ready'=>$preview?true:(bool)$s['reviewed'],'preview'=>$preview,'days'=>$s['days'],'endpoint'=>rest_url('grid-cookie/v1/'),'cookie'=>GRID_Cookie_Settings::cookie_name(),'path'=>$path,'secure'=>is_ssl(),'position'=>$s['position'],'accent'=>$s['accent'],'background'=>$s['background'],'text'=>$s['text'],'radius'=>$s['radius'],'font'=>$s['font'],'language'=>$s['language'],'locales'=>GRID_Cookie_Settings::locales(),'privacy'=>$s['privacy'],'controller'=>$s['controller'],'ga'=>$s['ga'],'gaMode'=>$s['ga_mode'],'clarity'=>$s['clarity'],'services'=>$s['services'],'functional'=>(bool)$s['functional'],'trackingAllowed'=>!is_user_logged_in()||!empty($s['logged_in']),'mask'=>true);
+        return array('version'=>self::VERSION,'revision'=>GRID_Cookie_Settings::revision(),'ready'=>$preview?true:(bool)$s['reviewed'],'preview'=>$preview,'days'=>$s['days'],'endpoint'=>rest_url('grid-cookie/v1/'),'cookie'=>GRID_Cookie_Settings::cookie_name(),'path'=>$path,'secure'=>is_ssl(),'position'=>$s['position'],'button_style'=>$s['button_style'],'button_corner'=>$s['button_corner'],'button_x'=>$s['button_x'],'button_y'=>$s['button_y'],'accent'=>$s['accent'],'background'=>$s['background'],'text'=>$s['text'],'radius'=>$s['radius'],'font'=>$s['font'],'language'=>$s['language'],'locales'=>GRID_Cookie_Settings::locales(),'privacy'=>$s['privacy'],'controller'=>$s['controller'],'ga'=>$s['ga'],'gaMode'=>$s['ga_mode'],'clarity'=>$s['clarity'],'services'=>$s['services'],'functional'=>(bool)$s['functional'],'trackingAllowed'=>!is_user_logged_in()||!empty($s['logged_in']),'mask'=>true);
     }
     public static function head() {
         $config=self::config();$nonce=(string)apply_filters('grid_cookie_csp_nonce','');$n=$nonce?' nonce="'.esc_attr($nonce).'"':'';

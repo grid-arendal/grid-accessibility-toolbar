@@ -2,7 +2,7 @@
 if(!defined('ABSPATH'))exit;
 final class GRID_Cookie_Settings {
     public static function boot(){add_action('admin_init',array(__CLASS__,'register'));}
-    public static function defaults(){return array('enabled'=>1,'group_menu'=>1,'reviewed'=>0,'functional'=>1,'logged_in'=>0,'days'=>180,'retention'=>180,'privacy'=>'','controller'=>get_bloginfo('name'),'contact'=>'','ga'=>'','ga_mode'=>'advanced','clarity'=>'','services'=>array(),'position'=>'bottom-left','accent'=>'#672377','background'=>'#ffffff','text'=>'#29132f','radius'=>14,'font'=>'system','language'=>'auto','translations'=>array());}
+    public static function defaults(){return array('enabled'=>1,'group_menu'=>1,'reviewed'=>0,'functional'=>1,'logged_in'=>0,'days'=>180,'retention'=>180,'privacy'=>'','controller'=>get_bloginfo('name'),'contact'=>'','ga'=>'','ga_mode'=>'advanced','clarity'=>'','services'=>array(),'position'=>'bottom-left','button_style'=>'text','button_corner'=>'bottom-left','button_x'=>12,'button_y'=>12,'accent'=>'#672377','background'=>'#ffffff','text'=>'#29132f','radius'=>14,'font'=>'system','language'=>'auto','translations'=>array());}
     public static function get(){ $s=get_option(GRID_Cookie_Consent::OPTION,array());if(is_array($s)&&$s&&!array_key_exists('ga_mode',$s))$s['ga_mode']='basic';return array_merge(self::defaults(),is_array($s)?$s:array()); }
     public static function connected_ids(){ $ga=get_option('googlesitekit_analytics-4_settings',array());$ga=is_array($ga)?($ga['measurementID']??''):'';$clarity=get_option('clarity_project_id','');return array('ga'=>is_string($ga)&&preg_match('/^G-[A-Z0-9]{4,20}$/D',$ga)?$ga:'','clarity'=>is_string($clarity)&&preg_match('/^[a-z0-9]{4,32}$/D',$clarity)?$clarity:''); }
     public static function import_connected(){ $s=self::get();foreach(self::connected_ids()as$k=>$v)if(!$s[$k]&&$v)$s[$k]=$v;update_option(GRID_Cookie_Consent::OPTION,$s,false); }
@@ -22,6 +22,13 @@ final class GRID_Cookie_Settings {
         foreach(array('accent','background','text')as$k){$c=is_string($in[$k]??null)?sanitize_hex_color($in[$k]):null;$s[$k]=$c&&strlen($c)===7?$c:$s[$k];}
         if(self::contrast($s['accent'],'#ffffff')<4.5){$s['accent']='#672377';add_settings_error('grid_cookie','contrast','Button colour needs 4.5:1 contrast with white. A readable default was used.');}
         if(self::contrast($s['text'],$s['background'])<4.5){$s['text']='#29132f';$s['background']='#ffffff';add_settings_error('grid_cookie','textcontrast','Text/background colours need 4.5:1 contrast. Readable defaults were used.');}
+        $s['button_style']=($in['button_style']??'')==='icon'?'icon':'text';
+        $corners=array('top-left','top-right','bottom-left','bottom-right');
+        $s['button_corner']=in_array($in['button_corner']??'',$corners,true)?$in['button_corner']:'bottom-left';
+        foreach(array('button_x','button_y') as $key){
+            $value=$in[$key]??null;
+            $s[$key]=is_numeric($value)?max(0,min(300,(int)$value)):12;
+        }
         $s['radius']=max(0,min(24,is_scalar($in['radius']??null)?absint($in['radius']):14));$s['position']=in_array($in['position']??'',array('bottom-left','bottom-right','bottom-bar'),true)?$in['position']:'bottom-left';$s['font']=($in['font']??'')==='inherit'?'inherit':'system';
         $s['language']=preg_match('/^(auto|[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?)$/D',is_string($in['language']??null)?$in['language']:'')?$in['language']:'auto';
         $services=$in['services']??array();if(is_string($services))$services=json_decode($services,true);$seen=array();foreach(is_array($services)?array_slice($services,0,20):array()as$v){if(!is_array($v))continue;$id=is_string($v['id']??null)?sanitize_key($v['id']):'';$src=is_string($v['src']??null)?esc_url_raw($v['src'],array('https')):'';$u=wp_parse_url($src);$cat=$v['category']??'';if(!$id||isset($seen[$id])||!in_array($cat,self::categories(),true)||!$src||($u['scheme']??'')!=='https'||isset($u['user'])||isset($u['pass'])||empty($v['purpose'])||empty($v['provider'])){add_settings_error('grid_cookie','service','A custom service was rejected: use a unique ID, HTTPS script URL, provider, purpose and a valid category.');continue;}$seen[$id]=true;$row=array('id'=>$id,'src'=>$src,'category'=>$cat);foreach(array('name','provider','purpose')as$k)$row[$k]=is_string($v[$k]??null)?wp_html_excerpt(sanitize_text_field($v[$k]),500,''):$id;$row['cookies']=array();foreach((array)($v['cookies']??array())as$c)if(is_string($c)&&preg_match('/^[A-Za-z0-9_.-]{1,80}\*?$/D',$c))$row['cookies'][]=$c;$s['services'][]=$row;}

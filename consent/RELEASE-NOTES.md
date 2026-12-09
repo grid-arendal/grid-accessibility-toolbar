@@ -1,1 +1,1 @@
-Fix locally hosted GTranslate loaders starting before their consent-held settings. Gate the local loader and settings together so translation initialises after functional consent. Preserve denial, withdrawal, GPC, provider metadata and existing consent records. Adds PHP and browser regression coverage.
+Choose a cookie icon or text label for the cookie settings button. Position it independently in any corner with horizontal and vertical pixel offsets and a live preview.
